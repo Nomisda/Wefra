@@ -74,4 +74,14 @@ def normalize_platform(platform_str: str) -> str:
     else:
         raise ValueError(f"Unbekannte Plattform: {platform_str}")
 
-    
+def split_age_range(age_range_str: str) -> tuple[int, int]:
+    # "18-24" -> (18, 24) Ohne regulare Ausdrücke, nur splitten und int() verwenden.
+    parts = age_range_str.split('-')
+    if len(parts) != 2:
+        raise ValueError(f"Ungültiger Altersbereich: {age_range_str}")
+    try:
+        return int(parts[0]), int(parts[1])
+    except ValueError:
+        raise ValueError(f"Ungültiger Altersbereich: {age_range_str}")
+ 
+
