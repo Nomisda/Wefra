@@ -22,11 +22,16 @@ Comment
 ---------------------------------------------
 comment_id -> Text e.x CM001862, CM000923
 post_id -> Text FK zu Posts e.x PO0043
-author_handle -> Text (name of author, maybe create seperate author table)
+author_handle -> Text, seperate Tabelle erstellen mit Id als Fk
 created_at -> DATE 
 edited_at -> DATE 
 comment_text  -> Text (COntains emojis, @other creators, Scam mails s)
 likes -> INT
+
+author
+--------------------------------------------------
+Id -> Int Primary Key  
+handle -> Text 
 
 Post
 ----------------------------------
