@@ -1,0 +1,38 @@
+Names in the csv
+Campaign
+-------------------------------------------------------------------------
+campaign_id -> Text e.x C01, C09
+product_id -> Text, FK zu Product e.x P01, P02
+campaign_name -> Text
+start_date -> Date
+end_date -> Date
+budget_eur -> Number (sometimes written like 25000 or 25.000)
+target_age -> Text e.x 16-50 (maybe split into targer_maxage and target_minage)
+
+Product (found in products.csv)
+--------------------------------------------------------------------------
+product_id -> e.x P001, PO002
+product_name -> Text
+category -> text  (create fk to new table "product_categories)
+form -> text (Tablets, chewable tablets, Cream)
+active_ingredient: Text (new table needed for later step of side effects )
+launch_date: Date
+
+Comment
+---------------------------------------------
+comment_id -> Text e.x CM001862, CM000923
+post_id -> Text FK zu Posts e.x PO0043
+author_handle -> Text (name of author, maybe create seperate author table)
+created_at -> DATE 
+edited_at -> DATE 
+comment_text  -> Text (COntains emojis, @other creators, Scam mails s)
+likes -> INT
+
+Post
+----------------------------------
+post_id -> Text e.x PO0001
+campaign_id -> Text FK zu Campaigns e.g C01  
+platform -> Text e.g "Insta", "Instagram" (create another table with this as FK to platform table)
+published_at -> DATE
+impressions : Int 
+likes -> INT 
