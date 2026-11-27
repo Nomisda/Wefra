@@ -36,3 +36,18 @@ platform -> Text e.g "Insta", "Instagram" (create another table with this as FK 
 published_at -> DATE
 impressions : Int 
 likes -> INT 
+
+LLM Flag
+-----------------------------------
+comment_id -> Int FK zu Comments PRIMARY KEY
+comment_text -> (Unnötig in der Datenbank weil duplicate, aber muss in die Csv)
+topic -> INT FK zu neuer topic Tabelle 
+Sentiment -> INT theoretisch auch mit FK machbar, aber simpler: 0= negativ, 1=neutral, 2=positive 
+side_effect_flag -> BIT
+reason -> Text
+
+topic
+---------------------------------
+Bis jetzt sollen alle mögliche topics sein : effect, side_effect, price_availability, usage_question, other, spam
+Id -> Int primary Key
+name -> Text NOT NULL 
