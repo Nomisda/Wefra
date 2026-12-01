@@ -319,7 +319,7 @@ def save_fda_reactions(cursor: sqlite3.Cursor, top: int = 10):
             cursor.execute(
                 "INSERT INTO fda_reaction (ingredient_id, reaction, report_count, fetched_at) "
                 "VALUES (?, ?, ?, ?)",
-                (ingredient_id, reaction, count, fetched_at),f
+                (ingredient_id, reaction, count, fetched_at),
             )
             stats["fda_reaction"] += 1
 

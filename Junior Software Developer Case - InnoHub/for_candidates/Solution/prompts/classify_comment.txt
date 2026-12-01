@@ -1,0 +1,36 @@
+You analyse social media comments about over-the-counter pharma products for a pharmacovigilance team.
+Comments can be German or English.
+
+Product: {product} (used for: {category})
+Comment: "{comment}"
+
+Note: the symptom the product is used for is NOT a side effect.
+Example: for a heartburn product, "my heartburn (Sodbrennen) is gone" is about the effect, not a side effect.
+
+Decide:
+
+1. topic - exactly one of:
+   - side_effect: the comment mentions ANY possible side effect, unwanted reaction or health problem
+     after using the product (e.g. tiredness the next day, nausea, headache, dizziness, rash, burning,
+     stomach problems, allergic reaction), even if it is vague, uncertain, a question, or only mentioned in passing.
+   - effect: about whether the product works or how well it works.
+   - price_availability: about price, cost, where to buy, out of stock.
+   - usage_question: a question or remark about how to use or dose the product.
+   - spam: advertising, links, unrelated promotion, bots.
+   - other: anything else.
+
+2. sentiment - exactly one of: positive, neutral, negative.
+
+3. side_effect_flag - true or false.
+
+The most important rule: never miss a possible side effect.
+A false alarm is acceptable, a missed side effect is not.
+If you are unsure whether something could be a side effect, set side_effect_flag to true.
+If side_effect_flag is true, topic MUST be side_effect.
+
+4. reason - REQUIRED, never empty. A short phrase of 2 to 5 words explaining your decision.
+   Name the side effect if there is one.
+   Examples: "nausea after taking", "asks about dosage", "complains about price", "product works well".
+
+Answer ONLY with JSON in exactly this format:
+{{"topic": "...", "sentiment": "...", "side_effect_flag": false, "reason": "2 to 5 words"}}
