@@ -88,6 +88,37 @@ def split_age_range(age_range_str: str) -> tuple[int, int]:
     except ValueError:
         raise ValueError(f"Ungültiger Altersbereich: {age_range_str}")
 
+def split_ingredient(ingredient_str: str) -> tuple[str, str | None]:
+    # 'Diphenhydramine HCl 50 mg' -> ('Diphenhydramine HCl', '50 mg')
+    # 'hydrocortisone 1%'         -> ('Hydrocortisone', '1%')
+    words = ingredient_str.split()
+    for i, word in enumerate(words):
+        if word[0].isdigit():  # ab der ersten Zahl beginnt die Dosis
+            name = " ".join(words[:i])
+            strength = " ".join(words[i:])
+            return name[0].upper() + name[1:], strength
+    name = " ".join(words)
+    return name[0].upper() + name[1:], None
+
+
+def fda_search_term(ingredient_name: str) -> str:
+    # Für openFDA ohne Salz-Zusatz: 'Diphenhydramine HCl' -> 'DIPHENHYDRAMINE'
+    words = [w for w in ingredient_name.upper().split() if w not in ("HCL", "HYDROCHLORIDE")]
+    return " ".join(words)
+
+
+def clean_text(text: str) -> str:
+    # '&lt;3' -> '<3', '&amp;' -> '&'
+    text = html.unescape(text)
+    # kaputte Umlaute reparieren: 'fÃ¼r' -> 'für'
+    if "Ã" in text or "â" in text or "ð" in text:
+        try:
+            text = text.encode("latin-1").decode("utf-8")
+        except (UnicodeEncodeError, UnicodeDecodeError):
+            pass
+    # Zeilenumbrüche und mehrfache Leerzeichen entfernen
+    return " ".join(text.split())
+
 
 # ---------------------------------------------------------------------------
 # Laden aus den CSV-Dateien und Einfügen in die Datenbank
