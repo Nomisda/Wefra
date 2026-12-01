@@ -2,9 +2,13 @@
 import argparse
 import csv
 import html
+import json
 import re
 import sqlite3
 import sys
+import urllib.error
+import urllib.parse
+import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -264,6 +268,62 @@ def save_comments_to_db(comments: list[SimpleNamespace], cursor: sqlite3.Cursor)
             stats["comment aktualisiert"] += 1
         # sonst: Duplikat oder ältere Version -> überspringen
 
+
+# ---------------------------------------------------------------------------
+# openFDA
+# ---------------------------------------------------------------------------
+
+FDA_URL = "https://api.fda.gov/drug/event.json"
+
+
+#fetches the most common reported reactions for a given active ingredient from openFDA
+def fetch_fda_reactions(term: str, limit: int = 10) -> list[tuple[str, int]]:
+    # Fragt openFDA nach den häufigsten gemeldeten Reaktionen für einen Wirkstoff.
+    # openFDA zählt selbst (count=...), wir laden keine einzelnen Meldungen herunter.
+    # 'DIPHENHYDRAMINE' -> [('FATIGUE', 15729), ('NAUSEA', 13325), ...]
+    params = urllib.parse.urlencode({
+        "search": f'patient.drug.activesubstance.activesubstancename:"{term}"',
+        "count": "patient.reaction.reactionmeddrapt.exact",
+        "limit": limit,
+    })
+    try:
+        with urllib.request.urlopen(f"{FDA_URL}?{params}", timeout=30) as response:
+            data = json.load(response)
+    except urllib.error.HTTPError as e:
+        if e.code == 404:  # openFDA meldet "keine Treffer" als 404
+            print(f"  openFDA: keine Meldungen für {term}")
+        else:
+            print(f"  openFDA-Fehler für {term}: {e}")
+        return []
+    except urllib.error.URLError as e:  # z. B. kein Internet
+        print(f"  openFDA nicht erreichbar ({e.reason}), wird beim nächsten Lauf erneut versucht")
+        return []
+    return [(row["term"], row["count"]) for row in data.get("results", [])]
+
+
+def save_fda_reactions(cursor: sqlite3.Cursor, top: int = 10):
+    # Für jeden Wirkstoff die Top-Nebenwirkungen speichern.
+    # Hat ein Wirkstoff schon Einträge, wird openFDA nicht erneut gefragt.
+    ingredients = cursor.execute("SELECT id, fda_term FROM ingredient").fetchall()
+    for ingredient_id, fda_term in ingredients:
+        if not fda_term:
+            continue
+        already = cursor.execute("SELECT 1 FROM fda_reaction WHERE ingredient_id = ?",
+                                 (ingredient_id,)).fetchone()
+        if already:
+            continue
+
+        reactions = fetch_fda_reactions(fda_term, limit=top)
+        fetched_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+        for reaction, count in reactions:
+            cursor.execute(
+                "INSERT INTO fda_reaction (ingredient_id, reaction, report_count, fetched_at) "
+                "VALUES (?, ?, ?, ?)",
+                (ingredient_id, reaction, count, fetched_at),
+            )
+            stats["fda_reaction"] += 1
+
+
 def read_delivery(folder: str) -> dict[str, list[SimpleNamespace]]:
     data = {}
     for file_name in ["campaigns.csv", "comments.csv", "posts.csv", "products.csv"]:
@@ -275,7 +335,7 @@ def read_delivery(folder: str) -> dict[str, list[SimpleNamespace]]:
 
 #counter for later statistics
 stats = {"product": 0, "campaign": 0, "post": 0, "comment neu": 0,
-         "comment aktualisiert": 0, "comment verworfen (Post fehlt)": 0}
+         "comment aktualisiert": 0, "comment verworfen (Post fehlt)": 0, "fda_reaction": 0}
 
 
 ##Beispiel zur Nutzung : py main.py ..(../data/delivery_1)
@@ -297,6 +357,7 @@ def main():
     try:
         # Reihenfolge wegen Fremdschlüsseln: product -> campaign -> post -> comment
         save_products_to_db(data.get("products", []), cursor)
+        save_fda_reactions(cursor)  # Schritt 3: braucht die Wirkstoffe aus den Produkten
         save_campaigns_to_db(data.get("campaigns", []), cursor)
         save_posts_to_db(data.get("posts", []), cursor)
         save_comments_to_db(data.get("comments", []), cursor)
