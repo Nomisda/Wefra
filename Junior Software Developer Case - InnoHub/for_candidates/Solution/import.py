@@ -1,5 +1,3 @@
-
-import argparse
 import csv
 import html
 import json
@@ -341,7 +339,7 @@ stats = {"product": 0, "campaign": 0, "post": 0, "comment neu": 0,
 ##Beispiel zur Nutzung : py main.py ..(../data/delivery_1)
 def main():
     if len(sys.argv) < 2:
-        print("Aufruf: py main2.py <delivery-ordner>, z. B. py main2.py ../data/delivery_1")
+        print("Aufruf: py main.py <delivery-ordner>, z. B. py main.py ../data/delivery_1")
         return 1
     folder = sys.argv[1]
     if not Path(folder).is_dir():

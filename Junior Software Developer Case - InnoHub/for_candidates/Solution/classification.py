@@ -145,7 +145,6 @@ def classify_new_comments(conn: sqlite3.Connection, limit: int | None = None) ->
     done = 0
     for comment_id, comment_text, product, category in todo:
         if comment_text.strip().lower() in EMPTY_TEXTS:
-            # leerer Kommentar oder Platzhalter: kein LLM-Aufruf nötig
             result = {"topic": "other", "sentiment": "neutral", "side_effect_flag": False,
                       "reason": "Leerer Kommentar"}
         else:
@@ -157,6 +156,7 @@ def classify_new_comments(conn: sqlite3.Connection, limit: int | None = None) ->
             (comment_id, topic_ids[result["topic"]], sentiment_ids[result["sentiment"]],
              int(result["side_effect_flag"]), result["reason"]),
         )
+        
         conn.commit()  # nach jedem Kommentar speichern: bei Abbruch geht nichts verloren
         done += 1
         if done % 25 == 0 or done == len(todo):
@@ -175,6 +175,7 @@ def export_csv(conn: sqlite3.Connection):
         ORDER BY cl.comment_id
     """).fetchall()
 
+    #falls der Ordner output/ noch nicht existiert, anlegen
     OUTPUT_CSV.parent.mkdir(exist_ok=True)
     with open(OUTPUT_CSV, "w", encoding="utf-8", newline="") as f:
         writer = csv.writer(f)
