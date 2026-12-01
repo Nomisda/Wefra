@@ -10,7 +10,13 @@ Probleme mit den Csv Tabellen:
 
 - C02 als Beispiel hat deutsches Datum, ansonsten standard yyyy-mm-dd, verschiedene Datumsformate
 
--&lt;3 teilweise codierung falsch? 
+-&lt;3 teilweise codierung falsch? Text Formatierungen und zeilenumbrüche müssten repariert werden.
+
+-Edited Comments sind mehrfach da, aktuellster Kommentar hat das aktuellste edited_at 
 
 
 - Manche Einträge mehrfach vorhanden z.B  Post PO11
+
+-Kommentare ohne Post der existiert wird verworfen
+
+-Leere KOmmentare werden verworfen
