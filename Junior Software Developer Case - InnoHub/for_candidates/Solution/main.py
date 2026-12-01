@@ -177,8 +177,92 @@ def save_campaigns_to_db(campaigns: list[SimpleNamespace], cursor: sqlite3.Curso
 # ingredient_id ->  ingredient_id (FK to ingredient table)
 # strength (comes from active ingredient) ->  strength
 #launch_date ->  launch_date ('01.12.2025' -> '2025-12-01') 
+def save_products_to_db(products: list[SimpleNamespace], cursor: sqlite3.Cursor):
+    for product in products:
+        product_id = normalize_id(product.product_id)
+        if exists(cursor, "product", product_id):
+            continue
+
+        name, strength = split_ingredient(product.active_ingredient)
+        ingredient_id = get_or_create(cursor, "ingredient", name)
+        cursor.execute("UPDATE ingredient SET fda_term = ? WHERE id = ?",
+                       (fda_search_term(name), ingredient_id))
+        category_id = get_or_create(cursor, "product_category", product.category.strip())
+
+        cursor.execute(
+            "INSERT INTO product (id, product_name, category_id, form, ingredient_id, strength, launch_date) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (product_id, product.product_name.strip(), category_id, product.form.strip(),
+             ingredient_id, strength, normalize_date(product.launch_date)),
+        )
+        stats["product"] += 1
 
 
+# CSV-Spalte   ->  Datenbank-Spalte
+# post_id      ->  id ('PO0011' -> 11)
+# campaign_id  ->  campaign_id
+# platform     ->  platform_id (FK platform, 'Insta'/'IG' -> 'Instagram')
+# published_at ->  published_at
+# impressions  ->  impressions ('86.073' -> 86073, leer -> NULL)
+# likes        ->  likes
+def save_posts_to_db(posts: list[SimpleNamespace], cursor: sqlite3.Cursor):
+    for post in posts:
+        post_id = normalize_id(post.post_id)
+        campaign_id = normalize_id(post.campaign_id)
+
+        if exists(cursor, "post", post_id):
+            continue  # Duplikat (z. B. PO0011) oder schon aus früherem Lauf
+        if not exists(cursor, "campaign", campaign_id):
+            print(f"  Post {post.post_id} übersprungen: Kampagne {post.campaign_id} fehlt")
+            continue
+
+        platform_id = get_or_create(cursor, "platform", normalize_platform(post.platform))
+        cursor.execute(
+            "INSERT INTO post (id, campaign_id, platform_id, published_at, impressions, likes) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (post_id, campaign_id, platform_id, normalize_datetime(post.published_at),
+             normalize_number(post.impressions), normalize_number(post.likes)),
+        )
+        stats["post"] += 1
+
+
+# CSV-Spalte    ->  Datenbank-Spalte
+# comment_id    ->  id ('CM001862' -> 1862)
+# post_id       ->  post_id (Post muss existieren, sonst wird der Kommentar verworfen)
+# author_handle ->  author_handle
+# created_at    ->  created_at
+# edited_at     ->  edited_at (leer -> NULL)
+# comment_text  ->  comment_text (bereinigt)
+# likes         ->  likes
+def save_comments_to_db(comments: list[SimpleNamespace], cursor: sqlite3.Cursor):
+    for comment in comments:
+        comment_id = normalize_id(comment.comment_id)
+        post_id = normalize_id(comment.post_id)
+
+        if not exists(cursor, "post", post_id):
+            print(f"  Kommentar {comment.comment_id} verworfen: Post {comment.post_id} existiert nicht")
+            stats["comment verworfen (Post fehlt)"] += 1
+            continue
+
+        values = (post_id, comment.author_handle.strip(), normalize_datetime(comment.created_at),
+                  normalize_datetime(comment.edited_at), clean_text(comment.comment_text),
+                  normalize_number(comment.likes), comment_id)
+
+        old = cursor.execute("SELECT edited_at FROM comment WHERE id = ?", (comment_id,)).fetchone()
+        if old is None:
+            cursor.execute(
+                "INSERT INTO comment (post_id, author_handle, created_at, edited_at, comment_text, likes, id) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)", values)
+            stats["comment neu"] += 1
+        elif (values[3] or "") > (old[0] or ""):
+            # Neuere bearbeitete Version (delivery_2): Kommentar aktualisieren und
+            # alte LLM-Bewertung löschen, damit er neu klassifiziert wird
+            cursor.execute(
+                "UPDATE comment SET post_id = ?, author_handle = ?, created_at = ?, edited_at = ?, "
+                "comment_text = ?, likes = ? WHERE id = ?", values)
+            cursor.execute("DELETE FROM classification WHERE comment_id = ?", (comment_id,))
+            stats["comment aktualisiert"] += 1
+        # sonst: Duplikat oder ältere Version -> überspringen
 
 def read_delivery(folder: str) -> dict[str, list[SimpleNamespace]]:
     data = {}
@@ -188,3 +272,7 @@ def read_delivery(folder: str) -> dict[str, list[SimpleNamespace]]:
             with open(path, encoding="utf-8-sig", newline="") as f:
                 data[file_name[:-4]] = [SimpleNamespace(**row) for row in csv.DictReader(f)]
     return data
+
+#counter for later statistics
+stats = {"product": 0, "campaign": 0, "post": 0, "comment neu": 0,
+         "comment aktualisiert": 0, "comment verworfen (Post fehlt)": 0}
