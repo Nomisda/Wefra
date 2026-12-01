@@ -124,6 +124,20 @@ def clean_text(text: str) -> str:
 # Laden aus den CSV-Dateien und Einfügen in die Datenbank
 # ---------------------------------------------------------------------------
 
+#checken ob ein Datensatz mit der gegebenen ID in der Tabelle existiert (Hilfsmethode weil sauberer)
+def exists(cursor: sqlite3.Cursor, table: str, id_: int) -> bool:
+    return cursor.execute(f"SELECT 1 FROM {table} WHERE id = ?", (id_,)).fetchone() is not None
+
+def get_or_create(cursor: sqlite3.Cursor, table: str, name: str) -> int:
+    # ID aus Lookup-Tabelle holen, neu anlegen falls noch nicht vorhanden
+    row = cursor.execute(f"SELECT id FROM {table} WHERE name = ?", (name,)).fetchone()
+    if row:
+        return row[0]
+    cursor.execute(f"INSERT INTO {table} (name) VALUES (?)", (name,))
+    return cursor.lastrowid
+
+
+
 #all fields from campaign in database
 # CSV-Spalte   ->  Datenbank-Spalte
 # campaign_id  ->  id (Zahl, 'C01' -> 1) 
@@ -133,32 +147,26 @@ def clean_text(text: str) -> str:
 # end_date     ->  end_date
 # budget_eur   ->  budget_eur (Zahl, '25.000' -> 25000)
 # target_age   ->  target_age_min + target_age_max ('18-45' -> 18, 45)
-def save_campaigns_to_db(campaigns: list[SimpleNamespace], conn: sqlite3.Connection):
-    cursor = conn.cursor()
+def save_campaigns_to_db(campaigns: list[SimpleNamespace], cursor: sqlite3.Cursor):
     for campaign in campaigns:
         campaign_id = normalize_id(campaign.campaign_id)
         product_id = normalize_id(campaign.product_id)
-        age_min, age_max = split_age_range(campaign.target_age)
-        budget = int(normalize_number(campaign.budget_eur))
 
-        # Produkt muss existieren (Fremdschlüssel), sonst Kampagne überspringen
-        if cursor.execute("SELECT 1 FROM product WHERE id = ?" \
-        "", (product_id,)).fetchone() is None:
+        if exists(cursor, "campaign", campaign_id):
+            continue  # Duplikat (z. B. C05) oder schon aus früherem Lauf
+        if not exists(cursor, "product", product_id):
             print(f"  Kampagne {campaign.campaign_id} übersprungen: Produkt {campaign.product_id} fehlt")
             continue
 
-        #wenn campaign schon existiert, überspringen
-        if cursor.execute("SELECT 1 FROM campaign WHERE id = ?", (campaign_id,)).fetchone() is not None:
-            print(f"  Kampagne {campaign.campaign_id} übersprungen: Kampagne existiert bereits")
-            continue
-
+        age_min, age_max = split_age_range(campaign.target_age)
         cursor.execute(
-            "INSERT INTO campaign (id,product_id, campaign_name, start_date, end_date, budget_eur, target_age_min, target_age_max) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO campaign (id, product_id, campaign_name, start_date, end_date, budget_eur, "
+            "target_age_min, target_age_max) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (campaign_id, product_id, campaign.campaign_name.strip(),
              normalize_date(campaign.start_date), normalize_date(campaign.end_date),
-             budget, age_min, age_max),
+             normalize_number(campaign.budget_eur), age_min, age_max),
         )
-    conn.commit()
+        stats["campaign"] += 1
 
 #all fields from product in database
 # CSV-Spalte   ->  Datenbank-Spalte
