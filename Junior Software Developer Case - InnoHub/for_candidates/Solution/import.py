@@ -276,3 +276,42 @@ def read_delivery(folder: str) -> dict[str, list[SimpleNamespace]]:
 #counter for later statistics
 stats = {"product": 0, "campaign": 0, "post": 0, "comment neu": 0,
          "comment aktualisiert": 0, "comment verworfen (Post fehlt)": 0}
+
+
+##Beispiel zur Nutzung : py main.py ..(../data/delivery_1)
+def main():
+    if len(sys.argv) < 2:
+        print("Aufruf: py main2.py <delivery-ordner>, z. B. py main2.py ../data/delivery_1")
+        return 1
+    folder = sys.argv[1]
+    if not Path(folder).is_dir():
+        print(f"Ordner nicht gefunden: {folder}")
+        return 1
+
+    conn = sqlite3.connect(DEFAULT_DB)
+    conn.execute("PRAGMA foreign_keys = ON")
+
+    print(f"Lade {folder}")
+    data = read_delivery(folder)
+    cursor = conn.cursor()
+    try:
+        # Reihenfolge wegen Fremdschlüsseln: product -> campaign -> post -> comment
+        save_products_to_db(data.get("products", []), cursor)
+        save_campaigns_to_db(data.get("campaigns", []), cursor)
+        save_posts_to_db(data.get("posts", []), cursor)
+        save_comments_to_db(data.get("comments", []), cursor)
+        conn.commit()  # save all changes to the database
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+    print("\nErgebnis dieses Laufs:")
+    for name, count in stats.items():
+        print(f"  {name:<32} {count}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
