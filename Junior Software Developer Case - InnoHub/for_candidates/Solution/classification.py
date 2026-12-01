@@ -1,14 +1,3 @@
-"""Schritt 4: Kommentare mit einem LLM klassifizieren (topic, sentiment, side_effect_flag, reason).
-
-Aufruf aus dem Ordner Solution/:
-    py classification.py            # alle Kommentare ohne Klassifizierung
-    py classification.py 20         # nur 20 Kommentare (zum Testen)
-
-LLM: lokales Ollama (http://localhost:11434), Modell: llama3.2 (vorher einmal: ollama pull llama3.2).
-Es werden nur Kommentare an das LLM geschickt, die noch keine Klassifizierung haben.
-Das sind neue Kommentare und geänderte (import.py löscht bei Änderung die alte Klassifizierung).
-"""
-
 import csv
 import json
 import sqlite3

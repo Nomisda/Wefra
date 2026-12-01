@@ -192,7 +192,10 @@ erDiagram
     }
 ```
 
-Design Entscheidungen für die Datenbank:
+**Ein svg der Datei kann auch unter docs/database.svg gefunden werden** 
+
+
+**Design Entscheidungen für die Datenbank:**
 
 - **IDs aus der CSV werden zum Primärschlüssel**, nur als Zahl: `P01` → 1, `PO0011` → 11, `CM001862` → 1862.
   So bleiben die IDs nachvollziehbar und ein Kommentar aus Delivery 2 trifft automatisch auf denselben Datensatz.
@@ -282,22 +285,6 @@ Pipeline trotzdem weiter und versucht es beim nächsten Mal wieder.
 
 Ist das Flag gesetzt, wird das Topic immer auf `side_effect` gesetzt, wie in der Aufgabe gefordert.
 
-### Vergleich mit `labelled_sample.csv` (Bonus A)
-
-Ich habe die 20 gelabelten Kommentare durch die Klassifizierung geschickt (19, weil einer zu einem fehlenden
-Post gehört) und zwei Modelle verglichen:
-
-| | side_effect_flag | topic | sentiment |
-|---|---|---|---|
-| mistral (7B) | 19 / 19 | 16 / 19 | 16 / 19 |
-| llama3.2 (3B) | 3 / 19 | 3 / 19 | 14 / 19 |
-
-`mistral` lag fast immer richtig. Die Fehler beim Topic waren Kommentare über das Video oder die Musik der
-Werbung („Hmm nice video 😄“), die das Modell als `effect` statt `other` eingestuft hat.
-
-`llama3.2` übersieht keine Nebenwirkung, markiert aber fast jeden Kommentar – auch „Is there a bigger pack?“.
-Das erfüllt die Regel, macht die Prüfliste aber sehr lang. Für einen echten Einsatz würde ich das größere
-Modell nehmen oder ein Cloud-Modell.
 
 ## Report
 
@@ -314,6 +301,6 @@ Eine html Datei wurde genommen, da diese für den Zeitdruck simpel war und trotz
 ## Was ich mit mehr Zeit machen würde
 
 - **Kommentare ohne Post** nicht verwerfen, sondern separat speichern und trotzdem klassifizieren (siehe oben).
-- **Klassifizierung beschleunigen:** mehrere Anfragen parallel an Ollama schicken. Die Kenntnis hierzu fehlt mir jedoch, dies mir in dieser Woche anzueignen
+- **Klassifizierung beschleunigen:** mehrere Anfragen parallel an Ollama schicken. Die Kenntnis hierzu fehlt mir jedoch, dies mir in dieser Woche anzueignen. Aktuell braucht die Klassifizierung eine sehr lange Zeit, jegliche Performance Verbesserung würde ich suchen und implementieren wollen.
 - **Tests** für die Bereinigungsfunktionen (`normalize_date`, `normalize_number`, …) mit pytest.
 - **Die Bonusaufgaben** Die Bonusaufgaben würde ich gerne ins Projekt mit übernehmen, da ich eine 1 Wochen lange frist für diese Aufgabe habe, ist es mir jedoch wirklich nicht möglich, dies jetzt tun.
